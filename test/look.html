@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:Bangers;src:url(../vendor/bangers-latin-400-normal.woff2)}@font-face{font-family:"Permanent Marker";src:url(../vendor/permanent-marker-latin-400-normal.woff2)}body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=module>
+// Dev page: renders one still. ?mode=end|side|menu&side=0|1&cam=x,y,z&at=x,y,z&fov=
+import { View } from '../js/view.js'; import { newGame, S, PHASE } from '../js/sim.js';
+await Promise.all([document.fonts.load('20px Bangers'), document.fonts.load('20px "Permanent Marker"')]);
+const q = new URLSearchParams(location.search), v = new View(document.getElementById('c'));
+v.mode = q.get('mode') || 'end'; v.side = +(q.get('side') || 0); v.resize();
+const st = newGame(); st[S.PHASE] = PHASE.PLAY; st[S.BX] = 3; st[S.BZ] = 4;
+v.table.setBoard({ a: 2, b: 1, time: '1:35', period: 2 });
+if (q.get('cam')) { const p = q.get('cam').split(',').map(Number), a = (q.get('at') || '0,0,0').split(',').map(Number); v.cameraGoal = () => [v.camPos.clone().set(...p), v.camAt.clone().set(...a), +(q.get('fov') || 36)]; }
+for (let i = 0; i < 3; i++) { v.snap = true; v.render(st, { active: 1, dt: 0.016 }); }
+document.title = 'ready ' + v.r.info.render.calls + ' calls ' + v.r.info.render.triangles + ' tris';
+</script>

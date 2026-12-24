@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<title>BASH Hockey</title>
+<meta name="description" content="Two-player online remake of the 1995 back-alley street hockey table.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b8f8a'/%3E%3Cpath d='M24 4 13.5 24H5.5' fill='none' stroke='%23ffd91f' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24.5' cy='24' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="menu">
+<canvas id="table" aria-label="Rod hockey table"></canvas>
+
+<header id="board" hidden>
+  <div class="team crows"><b>Crows</b><i></i></div>
+  <canvas id="lcd" width="640" height="176"></canvas>
+  <div class="team dogs"><b>Yard Dogs</b><i></i></div>
+</header>
+<div id="call" role="status" aria-live="polite"></div>
+<div id="rods" hidden></div>
+<div id="net" hidden></div>
+<nav id="tools" hidden>
+  <button data-act="timeout" title="Time out (T)">Time out</button>
+  <button data-act="view" title="Change camera (C)">View</button>
+  <button data-act="sound" title="Sound on/off (M)">Sound</button>
+  <button data-act="help" title="Controls (H)">Controls</button>
+  <button data-act="quit" title="Leave the game">Quit</button>
+</nav>
+<div id="grab" hidden>Click the table to grab the rods</div>
+
+<main id="menu">
+  <h1 aria-label="BASH: Back Alley Street Hockey"><span>B</span><span>A</span><span>S</span><span>H</span><em>Back Alley Street Hockey</em></h1>
+
+  <section data-page="home">
+    <button class="big" id="create">Start a room</button>
+    <form id="join"><label for="code">Got a code?</label><div><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE"><button>Join</button></div></form>
+    <div class="row"><button id="find">Find a game</button><button id="solo">Play the CPU</button></div>
+    <fieldset class="opts">
+      <div><span id="lp">Period length</span><div class="seg" id="mins" role="radiogroup" aria-labelledby="lp"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="5">5</button></div></div>
+      <div><span id="lc">CPU</span><div class="seg" id="skill" role="radiogroup" aria-labelledby="lc"><button data-v="0.25">Rookie</button><button data-v="0.6">Street</button><button data-v="0.95">Alley cat</button></div></div>
+    </fieldset>
+  </section>
+
+  <section data-page="wait" hidden>
+    <p id="waitmsg">Your room is open. Send this to your opponent:</p>
+    <div id="bigcode">····</div>
+    <button class="big" id="copy">Copy invite link</button>
+    <p class="dim" id="waitsub">The game starts by itself when they open it.</p>
+    <div class="row"><button id="warm">Warm up on the CPU</button><button id="cancel">Cancel</button></div>
+  </section>
+
+  <section data-page="over" hidden>
+    <p id="overmsg"></p>
+    <button class="big" id="again">Rematch</button>
+    <div class="row"><button id="leave">Back to menu</button></div>
+  </section>
+
+  <section data-page="help" hidden>
+    <div id="helpbody"></div>
+    <label class="slide">Rod sensitivity <input type="range" id="sens" min="0.4" max="2.2" step="0.05"></label>
+    <label class="slide">Volume <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+    <label class="check"><input type="checkbox" id="auto"> Switch rods for me, to whoever can reach the ball</label>
+    <label class="check"><input type="checkbox" id="autog"> Goalie follows the ball by itself</label>
+    <div class="row"><button id="closehelp">Back</button></div>
+  </section>
+  <p class="fine"><button id="howto" class="link">Controls and settings</button> · Fan-made tribute to the 1995 toy. Not affiliated with Hasbro.</p>
+</main>
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>BASH sounds</title>
+<style>
+  body { font: 15px system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #222; background: #f4f1ea; }
+  h2 { font-size: 15px; margin: 22px 0 8px; }
+  button { font: inherit; padding: 8px 12px; margin: 0 6px 6px 0; cursor: pointer; }
+  label { display: grid; grid-template-columns: 190px 1fr 50px; gap: 10px; align-items: center; margin: 6px 0; }
+  label.check { display: inline-block; margin-right: 18px; }
+  pre { font-size: 12px; white-space: pre-wrap; }
+</style>
+<h1>BASH sounds</h1>
+<p>Any click turns the sound on.</p>
+<label>Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="1"><output></output></label>
+<label>Impact speed v (cm/s) <input type="range" id="v" min="14" max="340" value="100"><output></output></label>
+<label>Pan <input type="range" id="pan" min="-1" max="1" step="0.05" value="0"><output></output></label>
+<h2>Table</h2><div id="table"></div>
+<h2>Toy speaker</h2><div id="toy"></div>
+<h2>Continuous</h2>
+<label>Ball rolling (cm/s) <input type="range" id="roll" min="0" max="340" value="0"><output></output></label>
+<label>Rod slide (cm/s) <input type="range" id="slide" min="0" max="235" value="0"><output></output></label>
+<label>Rod spin (rad/s) <input type="range" id="spin" min="0" max="31" value="0"><output></output></label>
+<label class="check"><input type="checkbox" id="grate"> over a storm drain</label>
+<label class="check"><input type="checkbox" id="amb"> street ambience</label>
+<button id="hush">silence()</button>
+<h2>Numbers</h2>
+<button id="check">Run the checks with this browser's audio engine</button>
+<pre id="log"></pre>
+<script type="module">
+  import { ToySound, TABLE, TOY } from '../js/audio.js';
+  const $ = id => document.getElementById(id), num = id => +$(id).value;
+  const sound = window.sound = new ToySound();
+  addEventListener('pointerdown', () => sound.unlock());
+  addEventListener('keydown', () => sound.unlock());
+  for (const [id, names] of [['table', TABLE], ['toy', TOY]]) for (const name of names) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.onclick = async () => { await sound.unlock(); sound.play(name, { v: num('v'), pan: num('pan') }); };
+    $(id).append(b);
+  }
+  for (const r of document.querySelectorAll('input[type=range]')) { const show = () => { r.nextElementSibling.value = r.value; }; r.addEventListener('input', show); show(); }
+  $('vol').addEventListener('input', () => sound.setVolume(num('vol')));
+  $('amb').onchange = () => sound.setAmbience($('amb').checked);
+  $('hush').onclick = () => { for (const id of ['roll', 'slide', 'spin']) { $(id).value = 0; $(id).dispatchEvent(new Event('input')); } sound.silence(); };
+  $('check').onclick = async () => {
+    $('log').textContent = '';
+    const { runChecks } = await import('./audio-check.mjs');
+    window.checksFailed = await runChecks(OfflineAudioContext, line => { $('log').textContent += line + '\n'; });
+  };
+  (function frame() {
+    sound.roll(num('roll'), num('pan'), $('grate').checked);
+    sound.rods(num('slide'), num('spin'));
+    requestAnimationFrame(frame);
+  })();
+</script>
