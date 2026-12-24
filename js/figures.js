@@ -1,7 +1,7 @@
 // The eight painted action figures, built from simple solids and merged into one mesh each.
 // Figure frame: +x is the way it faces, +z its right, y up, origin at the rod.
 import * as THREE from '../vendor/three.min.js';
-import { STICK, GOALIE_STICK } from './sim.js';
+import { STICK, GOALIE_STICK, RODS } from './sim.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -76,7 +76,9 @@ function head(s, c, o) { // c = centre of the skull, o = look
   if (o.shades) s.box(c.clone().add(V(0.9, 0.13, 0)), [0.16, 0.32, 1.2], o.shades, null, 0.08);
 }
 
-function skater(k) {
+// Two moulds, as in the manual: a forward with one hand high on the stick, and a defenseman hunched
+// over with both hands low. Both are built with the stick on the left; buildFigures mirrors the defenseman.
+function skater(k, low2) {
   const s = new Sculpt();
   const hip = V(-0.9, 4.5, 0.2), chest = V(0.35, 7.0, 0);
   // legs: front foot on the rod, back leg driving
@@ -102,15 +104,15 @@ function skater(k) {
   s.add(new THREE.CylinderGeometry(1.24, 1.22, 0.36, 22), k.belt ?? 0x1b1b1d, new THREE.Matrix4().compose(hip.clone().add(V(0.1, 0.74, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.2)), V(1, 1, 1.12)));
   // stick first, hands follow it
   const heel = V(STICK[1][0], 0.55, STICK[1][1]), toe = V(STICK[2][0], 0.55, STICK[2][1]);
-  const butt = V(-0.35, 6.35, 2.05);
+  const butt = low2 ? V(1.5, 5.15, 0.35) : V(-0.35, 6.35, 2.05);
   const on = t => butt.clone().lerp(heel, t);
   const mid = on(0.62);
   s.bar(butt, mid, 0.5, 0.3, k.stick); s.bar(mid, heel, 0.5, 0.32, k.stickLow ?? k.stick);
   s.bar(on(0.93), toe, 1.05, 0.34, k.blade, 0.12);
   s.bar(heel.clone().lerp(toe, 0.8), toe.clone().lerp(heel, -0.1), 1.08, 0.38, k.tip ?? k.blade, 0.12);
-  const top = on(0.14), low = on(0.45);
+  const top = on(low2 ? 0.08 : 0.14), low = on(low2 ? 0.34 : 0.45);
   const shR = V(0.15, 7.75, 1.85), shL = V(0.45, 7.7, -1.85);
-  const elR = V(0.15, 5.7, 2.65), elL = V(1.45, 5.6, -2.35);
+  const elR = low2 ? V(0.9, 5.75, 2.35) : V(0.15, 5.7, 2.65), elL = V(1.45, 5.6, -2.35);
   for (const [sh, el, ha] of [[shR, elR, top], [shL, elL, low]]) {
     s.ball(sh, [0.95, 0.9, 0.9], k.sleeve);
     s.limb(sh, el, 0.86, 0.62, k.sleeve);
@@ -165,12 +167,12 @@ function goalie(k) {
 const SKIN = 0xd99a6c, DARK = 0x7a4a2e, PALE = 0xe8b088;
 const PURPLE = 0x4a2a9c, WHITE = 0xeae6da, TEAL = 0x0b7f82, BLACK = 0x1f1f23, YEL = 0xf0c62a, MAG = 0xd6338f, ORANGE = 0xf0621f, PADS = 0xb5651d;
 
-// Paint jobs copied from the photo. Order = rod order: defense, center, wing, goalie.
+// Paint jobs copied from the photo. Order = rod order: left wing, defenseman, right wing, goalie.
 export const LOOKS = [
   [ // Crows: white and purple, left goal
     { style: 'beanie', hair: 0x5c2536, trim: 0x47192a, brow: 0x2a1512, skin: PALE, shades: 0xc9a93a, vest: WHITE, crest: PURPLE, sleeve: WHITE, arm: PALE, glove: 0x24362f, pants: PURPLE, knee: MAG, sock: 0x26352f, shoe: BLACK, stick: YEL, blade: BLACK, tip: YEL },
-    { style: 'flat', hair: 0x17120f, skin: DARK, vest: WHITE, crest: PURPLE, sleeve: PURPLE, arm: DARK, glove: 0xf2efe4, pants: BLACK, knee: PURPLE, sock: 0x6b2a74, sock2: BLACK, shoe: 0x7e2f7d, stick: YEL, blade: BLACK, tip: YEL },
     { style: 'cap', hair: PURPLE, trim: 0x7b1c33, brow: 0x3a2416, skin: SKIN, vest: WHITE, crest: PURPLE, sleeve: WHITE, arm: PURPLE, elbow: PURPLE, glove: 0x1a86d8, pants: BLACK, stripe: WHITE, knee: BLACK, sock: BLACK, shoe: BLACK, stick: 0x7d8286, stickLow: 0x7d8286, blade: MAG },
+    { style: 'flat', hair: 0x17120f, skin: DARK, vest: WHITE, crest: PURPLE, sleeve: PURPLE, arm: DARK, glove: 0xf2efe4, pants: BLACK, knee: PURPLE, sock: 0x6b2a74, sock2: BLACK, shoe: 0x7e2f7d, stick: YEL, blade: BLACK, tip: YEL },
     { helmet: 0x2a86c8, helmet2: 0xe25a5a, cage: 0xe6e2d6, vest: WHITE, crest: PURPLE, shoulder: PURPLE, sleeve: PURPLE, pants: WHITE, pad: PADS, padLine: 0x8c4a10, stick: 0xe9b21c },
   ],
   [ // Yard Dogs: teal and black, right goal
@@ -185,7 +187,9 @@ export function buildFigures() {
   const mat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 });
   return LOOKS.map(team => team.map((k, i) => {
     const g = new THREE.Group();
-    g.add((i === 3 ? goalie(k) : skater(k)).mesh(mat));
+    const m = (i === 3 ? goalie(k) : skater(k, i === 1)).mesh(mat);
+    if (RODS[i].stick > 0) m.scale.z = -1; // stick on the right
+    g.add(m);
     return g;
   }));
 }

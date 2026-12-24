@@ -67,7 +67,7 @@ export class Bot {
       }
       for (let i = 0; i < 3; i++) if (!best || best.i !== i) { // idle rods drift with the ball
         const r = RODS[i];
-        const w = Math.max(r.min, Math.min(r.max, px + (i === 0 ? -6 : -5)));
+        const w = Math.max(r.min, Math.min(r.max, px - 5));
         this.pos[i] += (w - this.pos[i]) * 0.06;
       }
       if (best) {
@@ -75,7 +75,7 @@ export class Bot {
         const step = 0.45 + k * 1.75;
         this.pos[i] += Math.max(-step, Math.min(step, p - this.pos[i]));
         const cur = st[rod(i) + 2];
-        const ready = cur + wrap(th - BLADE_ANGLE - s * 0.95 - cur); // blade waits behind the ball
+        const ready = cur + wrap(th - BLADE_ANGLE * RODS[i].stick - s * 0.95 - cur); // blade waits behind the ball
         this.ang[i] = ready;
         const slow = Math.hypot(vx, vz) < 60 + 120 * k;
         if (this.cool <= 0 && slow && Math.abs(p - st[rod(i)]) < 0.9 && Math.abs(ready - cur) < 0.3)

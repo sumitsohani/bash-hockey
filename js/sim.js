@@ -20,19 +20,21 @@ export const FIELD = {
 };
 export const BALL_R = 0.85;
 
-// Rods, in team-local coordinates. Order matters: it is the input and state order.
+// Rods, in team-local coordinates, as the toy's manual sets them out: two wings up by the other goal, one
+// defenseman in front of your own. In the order the handles sit, left to right, which is also the input
+// and state order. stick: the side it is held on, -1 left, 1 right.
 export const RODS = [
-  { name: 'Defense', lane: 14.5, min: -25, max: -6.5, home: -16 },
-  { name: 'Center', lane: 0, min: 5, max: 17.5, home: 6 },
-  { name: 'Wing', lane: 14.5, min: 6.5, max: 25, home: 13 },
-  { name: 'Goalie', goalie: true, x: -30.6, min: -5, max: 5, home: 0 },
+  { name: 'Left wing', lane: -14.5, min: 6.5, max: 25, home: 13, stick: -1 },
+  { name: 'Defense', lane: 0, min: -17.3, max: -5.8, home: -8, stick: 1 },
+  { name: 'Right wing', lane: 14.5, min: 6.5, max: 25, home: 13, stick: -1 },
+  { name: 'Goalie', goalie: true, x: -31.2, min: -5, max: 5, home: 0 },
 ];
 export const NR = RODS.length;
 
-// Colliders in the figure's own frame: [forward, right]. Every figure holds the stick front-left.
+// Colliders in the figure's own frame: [forward, right], for a stick held on the left. The defenseman is the mirror image.
 export const STICK = [[2.6, -1.5], [4.9, -2.9], [7.1, -3.5]];
 export const STICK_R = 0.34;
-export const BLADE_ANGLE = Math.atan2(-3.2, 6); // direction of the blade's middle from the pivot
+export const BLADE_ANGLE = Math.atan2(3.2, 6); // from straight ahead to the blade's middle; times rod.stick for the direction
 const BODY = [[0, 0, 1.2], [-2.5, 0.9, 0.75]];
 export const GOALIE_PADS = [[0.3, -2.45], [0.3, 2.45]];
 export const GOALIE_PADS_R = 0.8;
@@ -50,7 +52,7 @@ export const POS_Q = 256, ANG_Q = 1024;
 export const S = {
   TICK: 0, RNG: 1, PHASE: 2, PT: 3, CLOCK: 4, PERIOD: 5, SCORE: 6 /*7*/, PAUSED: 8, READY: 9 /*10*/,
   PREV: 11 /*12*/, BANGCD: 13, STUCK: 14, INNET: 15, LAST: 16, PLEN: 17, SCORER: 18, UNPAUSE: 19,
-  BX: 20, BZ: 21, BVX: 22, BVZ: 23, HITCD: 24, SHOT: 25,
+  BX: 20, BZ: 21, BVX: 22, BVZ: 23, RUN: 24, DROPPER: 25, // RUN: the clock runs during this drop
   ROD: 32, // 8 rods x [pos, vel, angle, angular vel]
 };
 export const STATE_LEN = S.ROD + 8 * 4;
@@ -60,6 +62,9 @@ const WMAX = 31, WACC = 1300, WK = 30;
 const BALL_VMAX = 340;
 const ROLL = 13, DRAG = 0.42;
 const BANK_ACC = 230;
+const DROP_T = 95;                 // ticks from the tower to the street
+const OVERTIME = 2 * 60 * TICK_RATE;
+export const SEWER = 2.2;          // half-width of the open slots midway along both long walls
 
 const HALF_PI = Math.PI / 2;
 const sc = [0, 0];
@@ -108,7 +113,7 @@ export function pivot(st, team, i, out) {
   const o = S.ROD + (team * NR + i) * 4, rod = RODS[i], sgn = team ? -1 : 1;
   const p = st[o];
   let lx, lz;
-  if (rod.goalie) { lx = rod.x - p * p * 0.03; lz = p; } else { lx = p; lz = rod.lane; } // goalie slides on a shallow arc
+  if (rod.goalie) { lx = rod.x; lz = p; } else { lx = p; lz = rod.lane; }
   out.x = sgn * lx; out.z = sgn * lz; out.a = st[o + 2] + (team ? Math.PI : 0);
   return out;
 }
@@ -159,14 +164,14 @@ function hitFigure(st, team, i, live) {
   if (dx * dx + dz * dz > 100) return 0;
   const o = S.ROD + (team * NR + i) * 4, sgn = team ? -1 : 1, rod = RODS[i];
   let vx = 0, vz = 0;
-  if (rod.goalie) { vz = sgn * st[o + 1]; vx = -sgn * 0.06 * st[o] * st[o + 1]; } else vx = sgn * st[o + 1];
+  if (rod.goalie) vz = sgn * st[o + 1]; else vx = sgn * st[o + 1];
   const w = st[o + 3];
   const [s, c] = sincos(pv.a);
-  const X = pv.x, Z = pv.z;
+  const X = pv.x, Z = pv.z, m = rod.stick > 0 ? -1 : 1; // m mirrors the figure
   hitTeam = team; hitRod = i;
   let pen = 0;
   const seg = (a, b, r, cb, minE) => {
-    const p = capsule(X + a[0] * c - a[1] * s, Z + a[0] * s + a[1] * c, X + b[0] * c - b[1] * s, Z + b[0] * s + b[1] * c, r, X, Z, vx, vz, w, live ? cb : null, minE);
+    const p = capsule(X + a[0] * c - m * a[1] * s, Z + a[0] * s + m * a[1] * c, X + b[0] * c - m * b[1] * s, Z + b[0] * s + m * b[1] * c, r, X, Z, vx, vz, w, live ? cb : null, minE);
     if (p > 0) { st[S.LAST] = team; if (p > pen) pen = p; }
   };
   if (rod.goalie) {
@@ -263,11 +268,22 @@ function physics(st, inp, ballLive) {
   }
 }
 
-function startDrop(st) {
-  st[S.PHASE] = PHASE.DROP; st[S.PT] = 95;
+// A new ball goes down that team's tower, after an optional wait.
+function startDrop(st, team, wait = 0) {
+  st[S.PHASE] = PHASE.DROP; st[S.PT] = DROP_T + 1 + wait; st[S.DROPPER] = team; st[S.RUN] = 0;
   st[S.BX] = 0; st[S.BZ] = -60; st[S.BVX] = 0; st[S.BVZ] = 0;
   st[S.STUCK] = 0; st[S.INNET] = 0; st[S.LAST] = -1;
-  events.push('chimney', rand(st) < 0.5 ? 0 : 1, 0);
+}
+
+const anyone = st => (rand(st) < 0.5 ? 0 : 1);
+
+// One tick off the clock. True if that ended the period.
+function runClock(st, ev) {
+  if (--st[S.CLOCK] > 0) return false;
+  const a = st[S.SCORE], b = st[S.SCORE + 1], over = st[S.PERIOD] > 3 || (st[S.PERIOD] === 3 && a !== b);
+  st[S.CLOCK] = 0; st[S.RUN] = 0; st[S.PHASE] = over ? PHASE.OVER : PHASE.BREAK; st[S.PT] = 240;
+  if (over) ev.push('over', a === b ? -1 : a > b ? 0 : 1, 0); else ev.push('period', st[S.PERIOD], 0); // -1: a tie
+  return true;
 }
 
 function bothReady(st, press) {
@@ -300,12 +316,14 @@ export function step(st, inp, ev) {
 
   if (ph === PHASE.PRE) {
     if (st[S.PT] < 0) { if (bothReady(st, press)) { st[S.PT] = 130; ev.push('go', 0, 0); } }
-    else if (--st[S.PT] <= 0) { ev.push('start', st[S.PERIOD], 0); startDrop(st); }
+    else if (--st[S.PT] <= 0) { ev.push('start', st[S.PERIOD], 0); startDrop(st, anyone(st)); }
   } else if (ph === PHASE.DROP) {
-    if (--st[S.PT] <= 0) {
+    if (st[S.RUN] && runClock(st, ev)) return;
+    if (--st[S.PT] === DROP_T) ev.push('chimney', st[S.DROPPER], 0);
+    if (st[S.PT] <= 0) {
       st[S.PHASE] = PHASE.PLAY;
-      st[S.BX] = 0; st[S.BZ] = -24;
-      st[S.BVX] = (rand(st) - 0.5) * 9; st[S.BVZ] = 62 + rand(st) * 16;
+      st[S.BX] = 0; st[S.BZ] = -23.5;
+      st[S.BVX] = (rand(st) - 0.5) * 9; st[S.BVZ] = 40 + rand(st) * 12; // dies around the middle if nobody touches it
       ev.push('ballout', 0, 0);
     }
   } else if (ph === PHASE.PLAY) {
@@ -317,6 +335,11 @@ export function step(st, inp, ev) {
       st[S.SCORE + scorer]++; st[S.SCORER] = scorer;
       st[S.PHASE] = PHASE.GOAL; st[S.PT] = 210;
       ev.push('goal', scorer, st[S.LAST] === scorer ? 1 : 0);
+      return;
+    }
+    if (Math.abs(x) < SEWER - 0.4 && Math.abs(z) > FIELD.hz + 1.2 && v2 < 50 * 50) { // "sewer out": either team drops it again, the clock keeps running. A fast ball skips over the slot.
+      ev.push('sewer', z > 0 ? 1 : -1, 0);
+      startDrop(st, anyone(st), 40); st[S.RUN] = 1;
       return;
     }
     // Bang the table: knocks a dead ball loose. Happens by itself if nobody bothers.
@@ -331,21 +354,16 @@ export function step(st, inp, ev) {
         st[S.BVZ] += -z / l * k + (rand(st) - 0.5) * 60;
       }
     }
-    if (st[S.PERIOD] <= 3 && --st[S.CLOCK] <= 0) {
-      st[S.CLOCK] = 0;
-      const over = st[S.PERIOD] === 3 && st[S.SCORE] !== st[S.SCORE + 1];
-      st[S.PHASE] = over ? PHASE.OVER : PHASE.BREAK; st[S.PT] = 240;
-      ev.push(over ? 'over' : 'period', over ? (st[S.SCORE] > st[S.SCORE + 1] ? 0 : 1) : st[S.PERIOD], 0);
-    }
+    runClock(st, ev);
   } else if (ph === PHASE.GOAL) {
     if (--st[S.PT] <= 0) {
-      if (st[S.PERIOD] > 3) { st[S.PHASE] = PHASE.OVER; ev.push('over', st[S.SCORER], 0); } // sudden death
-      else startDrop(st);
+      if (st[S.PERIOD] > 3) { st[S.PHASE] = PHASE.OVER; ev.push('over', st[S.SCORER], 0); } // next goal wins
+      else startDrop(st, 1 - st[S.SCORER]); // the team that was scored on
     }
   } else if (ph === PHASE.BREAK) {
     if (--st[S.PT] <= 0) {
-      st[S.PERIOD]++; st[S.CLOCK] = st[S.PERIOD] <= 3 ? st[S.PLEN] : 0;
-      ev.push('start', st[S.PERIOD], 0); startDrop(st);
+      st[S.PERIOD]++; st[S.CLOCK] = st[S.PERIOD] <= 3 ? st[S.PLEN] : OVERTIME;
+      ev.push('start', st[S.PERIOD], 0); startDrop(st, anyone(st));
     }
   } else if (ph === PHASE.OVER) {
     if (bothReady(st, press)) {

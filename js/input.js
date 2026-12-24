@@ -3,7 +3,6 @@
 import { S, NR, RODS, BTN, POS_Q, ANG_Q, IN_LEN, PHASE, neutralInput } from './sim.js';
 
 const SLIDE = 0.05, TWIST = 0.0105; // cm and radians per pixel of mouse travel
-export const HANDLES = [1, 2, 0]; // your rods in the order their handles sit, left to right: keys 1 2 3, and the buttons
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isTouch = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 
@@ -33,7 +32,7 @@ export class Input {
       if (/^(Arrow|Space|Tab|Slash|Enter)/.test(k)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(k);
-      if (/^Digit[123]$/.test(k)) this.pick(HANDLES[k[5] - 1]);
+      if (/^Digit[123]$/.test(k)) this.pick(k[5] - 1);
       else if (k === 'KeyQ') this.reach(-1); else if (k === 'KeyE') this.reach(1); else if (k === 'Tab') this.reach(1, true);
       else if (k === 'Space') { this.ready(); this.snap(1); }
       else if (k === 'ShiftRight' || k === 'Slash') this.snap(-1);
@@ -68,8 +67,8 @@ export class Input {
   // Reach for the next handle to the left (-1) or right (1).
   reach(d, wrap) {
     // If the rods just switched by themselves, you were still reaching from the old one: don't go one too far.
-    const at = HANDLES.indexOf(performance.now() - this.autoAt < 300 ? this.autoFrom : this.active) + d;
-    this.autoAt = -1e9; this.pick(HANDLES[wrap ? (at + 3) % 3 : clamp(at, 0, 2)]);
+    const at = (performance.now() - this.autoAt < 300 ? this.autoFrom : this.active) + d;
+    this.autoAt = -1e9; this.pick(wrap ? (at + 3) % 3 : clamp(at, 0, 2));
   }
 
   // Two fingers sideways on a trackpad, or a notch of the wheel. A swipe coasts on for up to a second

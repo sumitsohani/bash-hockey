@@ -3,10 +3,10 @@ import * as THREE from '../vendor/three.min.js';
 import { S, NR, RODS, BALL_R, PHASE, FIELD, pivot } from './sim.js';
 import { buildFigures } from './figures.js';
 import { buildTable } from './table.js';
-import { HANDLES, isTouch } from './input.js';
+import { isTouch } from './input.js';
 
 export const TEAM_COLOR = [0x8a5cff, 0x14c9c0];
-const HANDLE_Z = [19, 0, 10.6]; // where each rod comes out of the end wall
+const HANDLE_Z = [-20, 0, 15.5]; // where each rod comes out of the end wall
 
 export class View {
   constructor(canvas) {
@@ -46,10 +46,10 @@ export class View {
       this.scene.add(g); this.handles[t].push({ g, spin, grip });
     }
     // 1 2 3 on the wall, above the rod each key grabs
-    this.tags = isTouch ? [] : HANDLES.map((rod, n) => {
+    this.tags = isTouch ? [] : [0, 1, 2].map(rod => {
       const mats = [['#e9e5d8', '#1a1a22'], ['#f6cf2a', '#1a1608']].map(([bg, ink]) => {
         const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
-        g.fillStyle = bg; g.beginPath(); g.roundRect(6, 6, 84, 84, 20); g.fill(); g.fillStyle = ink; g.font = '700 60px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n + 1, 48, 51);
+        g.fillStyle = bg; g.beginPath(); g.roundRect(6, 6, 84, 84, 20); g.fill(); g.fillStyle = ink; g.font = '700 60px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(rod + 1, 48, 51);
         const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map, depthTest: false, toneMapped: false, fog: false });
       });
       const s = new THREE.Sprite(mats[0]); s.scale.setScalar(3); s.renderOrder = 11; this.scene.add(s); return { s, rod, mats };

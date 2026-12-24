@@ -3,12 +3,12 @@ import assert from 'node:assert';
 let clock = 1e4; const on = {};
 Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
 globalThis.matchMedia = () => ({ matches: false }); globalThis.document = {}; globalThis.addEventListener = (t, f) => { on[t] = f; };
-const { Input, HANDLES } = await import('../js/input.js'), { S, PHASE, newGame } = await import('../js/sim.js');
-const [LEFT, MID, RIGHT] = HANDLES, el = {}, inp = new Input({ addEventListener: (t, f) => { el[t] = f; } }, {}); inp.on = true;
+const { Input } = await import('../js/input.js'), { S, PHASE, newGame } = await import('../js/sim.js');
+const [LEFT, MID, RIGHT] = [0, 1, 2], el = {}, inp = new Input({ addEventListener: (t, f) => { el[t] = f; } }, {}); inp.on = true;
 const key = code => { on.keydown({ code, target: {}, preventDefault() {} }); on.keyup({ code }); };
 const from = i => { clock += 5000; inp.reset(); inp.active = i; };
 
-for (let n = 0; n < 3; n++) { key('Digit' + (n + 1)); assert.equal(inp.active, HANDLES[n]); }
+for (let n = 0; n < 3; n++) { key('Digit' + (n + 1)); assert.equal(inp.active, n); }
 from(LEFT); key('KeyE'); assert.equal(inp.active, MID); key('KeyE'); assert.equal(inp.active, RIGHT); key('KeyE'); assert.equal(inp.active, RIGHT, 'stops at the end');
 key('KeyQ'); assert.equal(inp.active, MID); from(RIGHT); key('Tab'); assert.equal(inp.active, LEFT, 'Tab goes round');
 
@@ -30,7 +30,7 @@ from(LEFT); notch(4.0002, -120); assert.equal(inp.active, MID, 'one slow notch o
 notch(100, -120); assert.equal(inp.active, RIGHT, 'one notch elsewhere'); notch(-100, 120); assert.equal(inp.active, MID);
 
 // The rods switch by themselves just as you reach the same way: you end up one over, not two.
-from(LEFT); const st = newGame(); st[S.PHASE] = PHASE.PLAY; st[S.BX] = 15; st[S.BZ] = 14.5;
+from(RIGHT); const st = newGame(); st[S.PHASE] = PHASE.PLAY; st[S.BX] = -12; st[S.BZ] = 0;
 inp.sample(1 / 60, st, 0, 'end'); assert.equal(inp.active, MID, 'switched by itself');
-clock += 100; key('KeyE'); assert.equal(inp.active, MID, 'not one too far'); key('KeyE'); assert.equal(inp.active, RIGHT);
+clock += 100; key('KeyQ'); assert.equal(inp.active, MID, 'not one too far'); key('KeyQ'); assert.equal(inp.active, LEFT);
 console.log('rod changing ok');

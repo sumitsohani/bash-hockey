@@ -2,13 +2,13 @@
 import { S, NR, RODS, PHASE, BTN, STATE_LEN, newGame } from './sim.js';
 import { View } from './view.js';
 import { Session } from './session.js';
-import { Input, HANDLES, isTouch } from './input.js';
+import { Input, isTouch } from './input.js';
 import { Room, newCode, cleanCode } from './net.js';
 import { Bot } from './bot.js';
 import { ToySound } from './audio.js';
 import { drawLCD } from './lcd.js';
 
-const VERSION = 1; // bump when the simulation or messages change, so old and new pages do not mix
+const VERSION = 2; // bump when the simulation or messages change, so old and new pages do not mix
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const TEAM = ['Crows', 'Yard Dogs'];
 const PRIVATE = /^(localhost|127\.|\[::1\])|\.localhost$/.test(location.hostname); // nobody else can open this address
@@ -139,21 +139,23 @@ function onEvent(type, a, b) {
     sound.play(type, { v: b, pan: pan() });
     if ((type === 'stick' && b > 185 && Math.random() < 0.4) || (type === 'body' && b > 130 && Math.random() < 0.6)) sound.play('grunt');
   } else if (type === 'bang') { sound.play('bang'); view.shake = 2.2; }
-  else if (type === 'chimney' || type === 'ballout') sound.play(type);
+  else if (type === 'chimney') sound.play(type, { pan: view.mode === 'side' ? (a ? 0.35 : -0.35) : me ? 0.35 : -0.35 }); // each team has its own tower
+  else if (type === 'ballout') sound.play(type);
+  else if (type === 'sewer') { sound.play('clack', { v: 120 }); call('In the sewer!', 'New ball, clock still running', 1500); }
   else if (type === 'timeout') { sound.play('timeout'); if (a) call('Time out', `${TEAM[b]} called it. ${isTouch ? 'Tap Time out' : 'Press T'} to play on.`, 0); else call('Play on', '', 900); }
   else if (type === 'ready') { if (a === me) call('Ready', 'Waiting for the other bench…', 0); else sound.play('beep'); }
   else if (type === 'go') call('Drop the ball!', '', 1500);
-  else if (type === 'start') { sound.play('start'); call(a > 3 ? 'Overtime' : `Period ${a}`, a > 3 ? 'Next goal wins' : '', 1500); }
+  else if (type === 'start') { sound.play('horn'); call(a > 3 ? 'Overtime' : `Period ${a}`, a > 3 ? 'Two minutes. Next goal wins.' : '', 1500); }
   else if (type === 'goal') {
     sound.play('goal'); view.shake = 1.6; setTimeout(() => sound.play(a ? 'bark' : 'caw'), 1250);
     call(`${TEAM[a]} score!`, `${st[S.SCORE]} – ${st[S.SCORE + 1]}`, 2600, a ? 'dogs' : 'crows');
   } else if (type === 'period') { sound.play('horn'); call(a === 3 ? 'All square' : `End of period ${a}`, a === 3 ? 'We’re going to overtime' : '', 3000); }
-  else if (type === 'over') { sound.play('horn'); setTimeout(() => sound.play(a === me ? 'win' : 'lose'), 1900); call(''); overPage(); }
+  else if (type === 'over') { sound.play('horn'); if (a >= 0) setTimeout(() => sound.play(a === me ? 'win' : 'lose'), 1900); call(''); overPage(); }
   else if (type === 'rematch') { page(''); call('Rematch!', '', 1500); }
 }
 function overPage() {
   const a = session.st[S.SCORE + session.side], b = session.st[S.SCORE + 1 - session.side];
-  $('#overmsg').textContent = `${a > b ? 'You win' : 'You lose'}, ${a} – ${b}`;
+  $('#overmsg').textContent = `${a > b ? 'You win' : a < b ? 'You lose' : 'Tie game'}, ${a} – ${b}`;
   $('#again').disabled = false; $('#again').textContent = 'Rematch'; page('over');
 }
 
@@ -161,15 +163,15 @@ let lastSec = 0;
 function board(st) {
   const s = Math.ceil(st[S.CLOCK] / 60), ph = st[S.PHASE], blink = ph === PHASE.GOAL && Math.floor(st[S.PT] / 14) % 2 === 1;
   const v = {
-    a: st[S.SCORE], b: st[S.SCORE + 1], time: st[S.PERIOD] > 3 ? 'OT' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, period: st[S.PERIOD],
+    a: st[S.SCORE], b: st[S.SCORE + 1], time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, period: st[S.PERIOD],
     blinkA: blink && st[S.SCORER] === 0, blinkB: blink && st[S.SCORER] === 1, paused: !!st[S.PAUSED] && Math.floor(performance.now() / 450) % 2 === 1,
   };
   if (view.table.setBoard(v)) drawLCD(lcd, 640, 176, v);
-  if (mode === 'play' && ph === PHASE.PLAY && s !== lastSec && s <= 10 && s > 0 && st[S.PERIOD] <= 3) sound.play('tick');
+  if (mode === 'play' && ph === PHASE.PLAY && s !== lastSec && s <= 10 && s > 0) sound.play('tick');
   lastSec = s;
 }
 
-$('#rods').innerHTML = HANDLES.map((i, n) => `<button data-rod="${i}"><kbd>${n + 1}</kbd>${RODS[i].name}</button>`).join('') + '<button data-bang><kbd>B</kbd>Bang the table</button>';
+$('#rods').innerHTML = RODS.slice(0, 3).map((r, i) => `<button data-rod="${i}"><kbd>${i + 1}</kbd>${r.name}</button>`).join('') + '<button data-bang><kbd>B</kbd>Bang the table</button>';
 function showRods(i) { $$('#rods [data-rod]').forEach(b => b.classList.toggle('on', +b.dataset.rod === i)); }
 $('#rods').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if ('bang' in b.dataset) input.press(BTN.BANG); else input.pick(+b.dataset.rod); });
 

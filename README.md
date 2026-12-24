@@ -21,7 +21,9 @@ If someone drops out, the game is held, and reopening the link puts them back wi
 | Bang the table | `B` | button |
 | Time-out, camera, sound | `T` `C` `M` | buttons |
 
-Arrow keys and space also work a rod. Rods switch by themselves to whoever can reach the ball; you can turn that off under Controls. Three periods, then next goal wins.
+Arrow keys and space also work a rod. Rods switch by themselves to whoever can reach the ball; you can turn that off under Controls.
+
+Layout and rules follow the toy's manual: each side has a goalie, one defenseman in front of the goal and two wings up by the other one. Three periods. If it's level, two minutes of overtime where the next goal wins, and after that it's a tie. A ball that drops into a sewer (the slots midway along both long walls) is dropped again while the clock runs. One departure: in the manual, moving the table is a penalty. Here, banging it is how you free a dead ball.
 
 ## Run it
 

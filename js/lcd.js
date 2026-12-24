@@ -1,5 +1,5 @@
 // The grey-green LCD from the scoreboard, drawn segment by segment. Used on the building and the HUD.
-const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': '', O: 'abcdef', T: 'fged', P: 'abfge' };
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': '' };
 
 function digit(g, ch, x, y, w, h, on, off) {
   const t = h * 0.13, k = t * 0.18, m = h / 2;
@@ -17,7 +17,7 @@ function digit(g, ch, x, y, w, h, on, off) {
   }
 }
 
-// v = { a, b, time: 'M:SS' or 'OT', period, blinkA, blinkB, paused }
+// v = { a, b, time: 'M:SS', period, blinkA, blinkB, paused }
 export function drawLCD(g, W, H, v) {
   const bg = g.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#9aa58c'); bg.addColorStop(0.5, '#a9b39a'); bg.addColorStop(1, '#8b967d');
@@ -30,8 +30,7 @@ export function drawLCD(g, W, H, v) {
   pair(v.a, W * 0.05, !v.blinkA);
   pair(v.b, W * 0.95 - 2 * w - gap, !v.blinkB);
   const th = h * 0.82, tw = th * 0.52, ty = y + (h - th) / 2, tg = tw * 0.24;
-  if (v.time === 'OT') { digit(g, 'O', W / 2 - tw - tg / 2, ty, tw, th, on, off); digit(g, 'T', W / 2 + tg / 2, ty, tw, th, on, off); }
-  else {
+  {
     const [m, s] = v.time.split(':'), total = 3 * tw + 2 * tg + tw * 0.5, x0 = W / 2 - total / 2;
     const sh = !v.paused;
     digit(g, sh ? m.at(-1) : ' ', x0, ty, tw, th, on, off);

@@ -1,7 +1,7 @@
 // The toy itself: asphalt with its decals, brick walls, chain-link goals, and the red warehouse
 // scoreboard. Positions were measured off the photo of the real thing. Everything is procedural.
 import * as THREE from '../vendor/three.min.js';
-import { FIELD, RODS } from './sim.js';
+import { FIELD, RODS, SEWER } from './sim.js';
 import { drawLCD } from './lcd.js';
 
 const { hx, hz, r: CR, bank, goalHalf: GH, netBack } = FIELD;
@@ -133,7 +133,7 @@ function asphaltCanvas() {
     for (const [w, col] of [[1.0 * K, 'rgba(120,122,128,0.5)'], [0.84 * K, '#08080a']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Z(p[1]))); g.stroke(); }
   };
   for (const s of [1, -1]) for (const rod of RODS) {
-    if (rod.goalie) { const p = []; for (let z = rod.min; z <= rod.max + 0.01; z += 0.5) p.push([s * (rod.x - z * z * 0.03), s * z]); slot(p); }
+    if (rod.goalie) slot([[s * rod.x, rod.min - 2.4], [s * rod.x, rod.max + 2.4]]);
     else slot([[s * (rod.min - 0.3), s * rod.lane], [s * (rod.max + 0.3), s * rod.lane]]);
   }
   return c;
@@ -262,8 +262,14 @@ export function buildTable() {
     const g = new THREE.CylinderGeometry(1.15, 1.75, 4.6, 4, 1); g.rotateY(Math.PI / 4); g.scale(1, 1, 0.8);
     add(triUV(g, 9, 9), beigeBrick, x, 3.5, wz + T / 2);
   }
-  box(6.2, 2.3, 0.8, std(0x3a3c40), 0, 1.7, wz + 0.15); box(2.1, 1.3, 0.3, std(0x060607), 0, 1.75, wz - 0.25);
-  for (const x of [-2.3, 2.3]) box(0.5, 1.5, 0.3, std(0x060607), x, 1.7, wz - 0.25);
+  for (const s of [-1, 1]) { // the sewers: a grey half-moon let into the curb, with an open slot at the back
+    const [c, g] = canvas(768, 256), k = 768 / 12; g.beginPath(); g.ellipse(384, 0, 5.8 * k, 246, 0, 0, Math.PI); g.fillStyle = '#4b4e53'; g.fill(); g.clip();
+    g.strokeStyle = 'rgba(20,20,24,.6)'; g.lineWidth = 5; for (const x of [-4.6, -3.7, -2.8, 2.8, 3.7, 4.6]) { g.beginPath(); g.moveTo(384 + x * k, 0); g.lineTo(384 + x * k, 256); g.stroke(); }
+    g.fillStyle = '#050506'; g.fillRect(384 - SEWER * k, 0, 2 * SEWER * k, 150); g.strokeStyle = '#85888c'; g.lineWidth = 7; g.strokeRect(384 - SEWER * k, -8, 2 * SEWER * k, 158);
+    for (const x of [-3.25, 3.25]) { g.fillStyle = '#0a0a0c'; g.beginPath(); g.roundRect(384 + x * k - 14, 22, 28, 88, 14); g.fill(); }
+    const L = Math.hypot(bank, BANK_H), geo = new THREE.PlaneGeometry(12, L); geo.rotateX(-Math.PI / 2 + Math.atan2(BANK_H, bank)); geo.rotateY(s > 0 ? Math.PI : 0); // v = 1 (canvas top) at the wall
+    const m = add(geo, new THREE.MeshStandardMaterial({ map: tex(c), transparent: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), 0, BANK_H / 2 + 0.04, s * (hz + bank / 2)); m.castShadow = false;
+  }
   { const h = add(new THREE.CylinderGeometry(0.85, 0.85, 0.12, 24), std(0x0a0a0b), 0, 0.6, wz + T + 0.2); h.rotation.x = Math.PI / 2; }
 
   // --- stickers
@@ -348,8 +354,6 @@ export function buildTable() {
   for (let i = 0; i < 11; i++) box(7.2, .46, .3, std(0xb9c6cf, { roughness: .4 }), 0, 1.75 + i * .47, .25, B);
   rx(8.6, .6, 1.2, 0, 1.05, .5);
   for (const x of [-12.7, 8.3]) { rx(1.8, .4, .9, x, 5.3, .5); const t = add(new THREE.TorusGeometry(.62, .2, 10, 20), red, x, 4.5, .7, B); t.castShadow = false; }
-  { const g = new THREE.CylinderGeometry(4.6, 5.2, 1.0, 40, 1, false, 0, Math.PI); g.rotateY(-Math.PI / 2); add(g, std(0x5d6064, { roughness: .5 }), 0, .5, .15, B); // ramp the ball rolls out on
-    box(2.4, 1.2, .5, std(0x050506), 0, .75, 5.0, B); for (let i = 0; i < 7; i++) if (i !== 3) { const a = (i / 6) * Math.PI; box(.35, .3, 3.2, std(0x44474b), Math.cos(a) * 2.9, 1.0, .15 + Math.sin(a) * 2.9, B).rotation.y = Math.PI / 2 - a; } }
   { const d = new THREE.Shape(); d.moveTo(-.9, 0); d.lineTo(-.9, 1.6); d.absarc(0, 1.6, .9, Math.PI, 0, true); d.lineTo(.9, 0); add(new THREE.ExtrudeGeometry(d, { depth: .2, bevelEnabled: false }), std(0x5b4a78), -9.5, .9, .2, B); }
   const windowTex = who => (g, W, H) => { // arched glass with someone behind it
     g.save(); g.beginPath(); g.moveTo(0, H); g.lineTo(0, W / 2); g.arc(W / 2, W / 2, W / 2, Math.PI, 0); g.lineTo(W, H); g.closePath(); g.clip();
@@ -385,8 +389,8 @@ export function buildTable() {
   { // little arched gate in the back wall
     const g = new THREE.Group(); g.position.set(33.6, 1, -wz + .15); root.add(g); for (let i = -2; i <= 2; i++) add(new THREE.CylinderGeometry(.14, .14, 6 - Math.abs(i) * .5, 8), blue, i * .75, 3, 0, g);
     const a = add(new THREE.TorusGeometry(1.7, .26, 8, 20, Math.PI), blue, 0, 5, 0, g); a.scale.y = .7; }
-  { // hydrant and trash cans outside the wall line, up on the ledge
-    const h = new THREE.Group(); h.position.set(-32.6, BANK_H, 22.7); root.add(h); const hr = std(0xe0a81c, { roughness: .4 });
+  { // hydrant in the gap in the front wall; trash cans up on the ledge
+    const h = new THREE.Group(); h.position.set(0, 1.7, wz + T / 2); root.add(h); const hr = std(0xe0a81c, { roughness: .4 });
     add(new THREE.CylinderGeometry(.75, .9, 2.6, 18), hr, 0, 1.3, 0, h); add(new THREE.SphereGeometry(.78, 18, 10, 0, 7, 0, 1.6), hr, 0, 2.6, 0, h); add(new THREE.CylinderGeometry(1.05, 1.05, .35, 18), hr, 0, .2, 0, h); add(new THREE.CylinderGeometry(.92, .92, .28, 18), hr, 0, 2.45, 0, h); add(new THREE.CylinderGeometry(.2, .2, .5, 6), hr, 0, 3.5, 0, h);
     for (const k of [-1, 1]) { const n = add(new THREE.CylinderGeometry(.34, .34, .5, 12), std(0x9a1f1f), k * .85, 1.7, 0, h); n.rotation.z = Math.PI / 2; }
     for (const [x, z] of [[32.8, -22.8], [32.4, 22.9]]) { const c = new THREE.Group(); c.position.set(x, BANK_H, z); root.add(c); const m = std(0x8d9398, { metalness: .6, roughness: .4 }); add(new THREE.CylinderGeometry(1.25, 1.05, 3, 20), m, 0, 1.5, 0, c); for (const y of [.7, 1.5, 2.3]) add(new THREE.TorusGeometry(1.2, .07, 6, 24), m, 0, y, 0, c).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(1.35, 1.4, .25, 20), m, .1, 3.15, 0, c).rotation.z = .08; }
