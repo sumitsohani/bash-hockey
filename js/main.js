@@ -1,8 +1,8 @@
 // Glue: menu, rooms, the frame loop, and turning match events into sound and shouting.
-import { S, NR, PHASE, BTN, STATE_LEN, newGame } from './sim.js';
+import { S, NR, RODS, PHASE, BTN, STATE_LEN, newGame } from './sim.js';
 import { View } from './view.js';
 import { Session } from './session.js';
-import { Input, isTouch } from './input.js';
+import { Input, HANDLES, isTouch } from './input.js';
 import { Room, newCode, cleanCode } from './net.js';
 import { Bot } from './bot.js';
 import { ToySound } from './audio.js';
@@ -169,8 +169,8 @@ function board(st) {
   lastSec = s;
 }
 
-$('#rods').innerHTML = ['Defense', 'Center', 'Wing'].map((n, i) => `<button data-rod="${i}"><kbd>${i + 1}</kbd>${n}</button>`).join('') + '<button data-bang><kbd>B</kbd>Bang the table</button>';
-function showRods(i) { $$('#rods [data-rod]').forEach((b, k) => b.classList.toggle('on', k === i)); }
+$('#rods').innerHTML = HANDLES.map((i, n) => `<button data-rod="${i}"><kbd>${n + 1}</kbd>${RODS[i].name}</button>`).join('') + '<button data-bang><kbd>B</kbd>Bang the table</button>';
+function showRods(i) { $$('#rods [data-rod]').forEach(b => b.classList.toggle('on', +b.dataset.rod === i)); }
 $('#rods').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if ('bang' in b.dataset) input.press(BTN.BANG); else input.pick(+b.dataset.rod); });
 
 // ---- the loop ----------------------------------------------------------------------------------
@@ -235,7 +235,7 @@ $('#helpbody').innerHTML = '<dl>' + (isTouch ? [
   ['Right side, drag', 'Up and down pushes and pulls the rod. Sideways twists it.'], ['Right side, tap', 'Wrist snap: whips the stick around for a shot.'], ['Left side', 'Drag to slide your goalie, tap to kick the ball away.'],
 ] : [
   ['Mouse', 'Push and pull to slide the rod. Move sideways to twist it.'], ['Click', 'Wrist snap toward their goal. Right-click snaps the other way.'],
-  [K('A') + ' ' + K('D'), `Slide your goalie. ${K('W')} kicks the ball away. In the side view it’s ${K('W')} ${K('S')} and ${K('D')}.`], [`${K('1')} ${K('2')} ${K('3')} or wheel`, 'Take another rod.'],
+  [K('A') + ' ' + K('D'), `Slide your goalie. ${K('W')} kicks the ball away. In the side view it’s ${K('W')} ${K('S')} and ${K('D')}.`], [`${K('Q')} ${K('E')} or swipe`, 'Reach for the next rod, left or right. Swipe with two fingers on a trackpad, or use the mouse wheel.'], [`${K('1')} ${K('2')} ${K('3')}`, 'Grab a rod by its number on the wall.'],
   [K('B'), 'Bang the table when the ball dies.'], [`${K('T')} ${K('C')} ${K('M')}`, 'Time out, camera, sound.'], ['No mouse?', `Arrow keys work the rod, ${K('space')} snaps.`],
 ]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>';
 

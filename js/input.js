@@ -3,6 +3,7 @@
 import { S, NR, RODS, BTN, POS_Q, ANG_Q, IN_LEN, PHASE, neutralInput } from './sim.js';
 
 const SLIDE = 0.05, TWIST = 0.0105; // cm and radians per pixel of mouse travel
+export const HANDLES = [1, 2, 0]; // your rods in the order their handles sit, left to right: keys 1 2 3, and the buttons
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isTouch = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 
@@ -18,15 +19,13 @@ export class Input {
       this.ready();
       if (e.pointerType === 'touch') { this.touchStart(e); return; }
       if (document.pointerLockElement !== c) { this.lock(); if (!this.grabbed) { this.grabbed = true; hooks.grabbed?.(); return; } } // first click only grabs
-      if (e.button === 0) this.snap(1); else if (e.button === 2) this.snap(-1); else if (e.button === 1) { e.preventDefault(); this.pick((this.active + 1) % 3); }
+      if (e.button === 0) this.snap(1); else if (e.button === 2) this.snap(-1); else if (e.button === 1) { e.preventDefault(); this.reach(1, true); }
     });
     addEventListener('mousemove', e => { if (this.on && !this.fingers.size && (document.pointerLockElement === c || e.target === c)) this.move(e.movementX, e.movementY); });
     c.addEventListener('pointermove', e => { if (e.pointerType === 'touch') this.touchMove(e); });
     for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, e => this.touchEnd(e));
     c.addEventListener('wheel', e => {
-      if (!this.on) return; e.preventDefault();
-      const now = performance.now(); if (now - (this.wheelT || 0) < 160 || Math.abs(e.deltaY) < 4) return;
-      this.wheelT = now; this.pick((this.active + (e.deltaY > 0 ? 1 : 2)) % 3);
+      if (!this.on) return; e.preventDefault(); this.swipe(e);
     }, { passive: false });
     addEventListener('keydown', e => {
       if (!this.on || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT') return;
@@ -34,8 +33,8 @@ export class Input {
       if (/^(Arrow|Space|Tab|Slash|Enter)/.test(k)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(k);
-      if (/^Digit[123]$/.test(k)) this.pick(+k[5] - 1);
-      else if (k === 'KeyQ' || k === 'Tab') this.pick((this.active + 1) % 3);
+      if (/^Digit[123]$/.test(k)) this.pick(HANDLES[k[5] - 1]);
+      else if (k === 'KeyQ') this.reach(-1); else if (k === 'KeyE') this.reach(1); else if (k === 'Tab') this.reach(1, true);
       else if (k === 'Space') { this.ready(); this.snap(1); }
       else if (k === 'ShiftRight' || k === 'Slash') this.snap(-1);
       else if (k === 'KeyB') this.press(BTN.BANG);
@@ -53,7 +52,7 @@ export class Input {
   }
 
   reset() {
-    this.pos = RODS.map(r => r.home); this.ang = [0, 0, 0, 0]; this.active = 1; this.manual = 0; this.pulse = {};
+    this.pos = RODS.map(r => r.home); this.ang = [0, 0, 0, 0]; this.active = 1; this.manual = 0; this.autoAt = -1e9; this.wheel = { t: -1e9, stepT: -1e9, dir: 0, sum: 0, low: 0, done: false }; this.pulse = {};
     this.lastSnap = 0; this.kickT = 0; this.kickD = 1; this.goalieHome = 0; this.gTouch = 0; this.grabbed = false; this.fingers = new Map();
   }
   // Take hold of the rods where they are, e.g. after coming back to a game in progress.
@@ -65,6 +64,25 @@ export class Input {
   press(bit) { this.pulse[bit] = 5; } // held for 5 ticks so it cannot be missed
   ready() { if (this.phase === PHASE.PRE) this.press(BTN.READY); }
   pick(i) { this.active = i; this.manual = performance.now(); this.hooks.picked?.(i); }
+
+  // Reach for the next handle to the left (-1) or right (1).
+  reach(d, wrap) {
+    // If the rods just switched by themselves, you were still reaching from the old one: don't go one too far.
+    const at = HANDLES.indexOf(performance.now() - this.autoAt < 300 ? this.autoFrom : this.active) + d;
+    this.autoAt = -1e9; this.pick(HANDLES[wrap ? (at + 3) % 3 : clamp(at, 0, 2)]);
+  }
+
+  // Two fingers sideways on a trackpad, or a notch of the wheel. A swipe coasts on for up to a second
+  // after the fingers lift, so it counts once, until it stops, turns round, or is pushed again.
+  swipe(e) {
+    const flat = Math.abs(e.deltaX) > Math.abs(e.deltaY), v = flat ? -e.deltaX : e.deltaY, m = Math.abs(v), dir = Math.sign(v); if (!m) return;
+    const raw = flat ? e.wheelDeltaX : e.wheelDeltaY, pad = e.deltaMode === 0 && (raw === undefined ? m < 40 : Math.abs(Math.abs(raw) - 3 * m) < 1);
+    const w = this.wheel, now = performance.now(), since = now - w.stepT;
+    if (now - w.t > 140 || dir !== w.dir || (w.done && since > 180 && m > w.low * 2 + 8) || (!pad && since > 90)) { w.done = false; w.sum = 0; }
+    w.t = now; w.dir = dir; w.sum += m;
+    if (!w.done && (!pad || w.sum > 24)) { w.done = true; w.stepT = now; w.low = m; this.reach(dir); }
+    else if (w.done) w.low = since < 180 ? m : Math.min(w.low, m);
+  }
 
   move(mx, my) { // a mouse or finger moved by this many pixels
     const s = this.opt.sens, i = this.active, d = this.side ? -1 : 1, across = this.mode === 'side';
@@ -110,11 +128,11 @@ export class Input {
     if (ky) this.move(0, ky * (across ? vt : vs));
 
     const live = this.phase === PHASE.PLAY;
-    if (this.opt.auto && live && now - this.manual > 1600 && now - this.lastSnap > 260) {
-      const px = b.x + b.vx * 0.1, pz = b.z + b.vz * 0.1;
+    if (this.opt.auto && live && now - this.manual > 1600 && now - this.lastSnap > 120) {
+      const px = b.x + b.vx * 0.03, pz = b.z + b.vz * 0.03; // looking further ahead only made it switch back and forth
       const far = i => Math.hypot(px - clamp(px, RODS[i].min, RODS[i].max), pz - RODS[i].lane);
       let best = this.active; for (let i = 0; i < 3; i++) if (far(i) < far(best) - (best === this.active ? 2.2 : 0)) best = i;
-      if (best !== this.active) { this.active = best; this.hooks.picked?.(best); }
+      if (best !== this.active) { this.autoFrom = this.active; this.autoAt = now; this.active = best; this.hooks.picked?.(best); }
     }
     // Goalie hand: the keys that run across the goal slide, the other pair kicks.
     const ad = has('KeyD') - has('KeyA'), ws = has('KeyS') - has('KeyW'), gs = across ? ws * g : ad, gk = across ? ad : ws;

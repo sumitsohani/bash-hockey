@@ -3,8 +3,10 @@ import * as THREE from '../vendor/three.min.js';
 import { S, NR, RODS, BALL_R, PHASE, FIELD, pivot } from './sim.js';
 import { buildFigures } from './figures.js';
 import { buildTable } from './table.js';
+import { HANDLES, isTouch } from './input.js';
 
 export const TEAM_COLOR = [0x8a5cff, 0x14c9c0];
+const HANDLE_Z = [19, 0, 10.6]; // where each rod comes out of the end wall
 
 export class View {
   constructor(canvas) {
@@ -43,6 +45,15 @@ export class View {
       const fin = add(new THREE.RoundedBoxGeometry(4.6, 0.9, 0.6, 2, 0.2), cap, -3.2); fin.position.y = 1.5; // shows the twist
       this.scene.add(g); this.handles[t].push({ g, spin, grip });
     }
+    // 1 2 3 on the wall, above the rod each key grabs
+    this.tags = isTouch ? [] : HANDLES.map((rod, n) => {
+      const mats = [['#e9e5d8', '#1a1a22'], ['#f6cf2a', '#1a1608']].map(([bg, ink]) => {
+        const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+        g.fillStyle = bg; g.beginPath(); g.roundRect(6, 6, 84, 84, 20); g.fill(); g.fillStyle = ink; g.font = '700 60px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n + 1, 48, 51);
+        const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map, depthTest: false, toneMapped: false, fog: false });
+      });
+      const s = new THREE.Sprite(mats[0]); s.scale.setScalar(3); s.renderOrder = 11; this.scene.add(s); return { s, rod, mats };
+    });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(1.75, 2.25, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.06; this.scene.add(this.ring);
   }
@@ -93,12 +104,13 @@ export class View {
       const out = (rod.max - p) * 0.5; // pushed all the way in = handle at the wall
       if (rod.goalie) { // goalie rods come out of the long sides
         H.g.position.set(sg * rod.x, -3.6, sg * (30.5 + (p - rod.min))); H.g.rotation.y = sg > 0 ? Math.PI / 2 : -Math.PI / 2;
-      } else { H.g.position.set(-sg * (42.9 + out), -1.6, sg * [19, 0, 10.6][i]); H.g.rotation.y = sg > 0 ? 0 : Math.PI; }
+      } else { H.g.position.set(-sg * (42.9 + out), -1.6, sg * HANDLE_Z[i]); H.g.rotation.y = sg > 0 ? 0 : Math.PI; }
       H.spin.rotation.x = ang;
       const on = info.active === i && t === this.side && this.mode !== 'menu';
       H.grip.emissiveIntensity += ((on ? 0.9 : 0) - H.grip.emissiveIntensity) * Math.min(1, dt * 14);
       if (on) { this.ring.position.x = o.x; this.ring.position.z = o.z; }
     }
+    for (const { s, rod, mats } of this.tags) { const g = this.side ? -1 : 1; s.visible = info.active >= 0 && this.mode !== 'menu'; s.position.set(-g * 43.2, 1.6, g * HANDLE_Z[rod]); s.material = mats[+(rod === info.active)]; }
     this.ring.visible = info.active >= 0 && this.mode !== 'menu';
     this.ring.material.color.setHex(TEAM_COLOR[this.side]).lerp(new THREE.Color(0xffffff), 0.35);
 

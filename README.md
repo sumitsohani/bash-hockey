@@ -16,7 +16,8 @@ If someone drops out, the game is held, and reopening the link puts them back wi
 | Twist the rod | move sideways | right side, drag sideways |
 | Wrist snap (shot) | click; right-click for the other way | right side, tap |
 | Goalie | `A` `D` slide, `W` kicks | left side, drag and tap |
-| Change rod | `1` `2` `3` or wheel | buttons |
+| Reach for the next rod | `Q` `E`, two-finger swipe or wheel | buttons |
+| Grab a rod by number | `1` `2` `3`, as marked on the wall | buttons |
 | Bang the table | `B` | button |
 | Time-out, camera, sound | `T` `C` `M` | buttons |
 
@@ -55,6 +56,7 @@ It is plain static files, so any web host works. The page needs the internet to 
 node test/sim.test.mjs        # physics, reach, identical replays
 node test/net.test.mjs 25     # simulated online games with lag, stalls and dropped links
 node test/human.test.mjs      # a scripted casual player against each CPU level
+node test/input.test.mjs      # changing rods: keys, trackpad swipes, wheel
 node test/audio-check.mjs     # the sound code
 ```
 

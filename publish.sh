@@ -6,7 +6,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 repo=${1:-bash-hockey}
 me=$(gh api user --jq .login)
-if [ ! -e .git ]; then git init -q -b main; fi
+if [ ! -e .git ]; then
+  git init -q -b main
+  # Start from the history kept on the bash-hockey branch of the folder above, if it's there.
+  if git fetch -q .. refs/heads/bash-hockey 2>/dev/null; then git reset -q FETCH_HEAD; fi
+fi
 if [ "$(git rev-parse --show-toplevel)" != "$(pwd -P)" ]; then echo "This folder has no repository of its own; stopping."; exit 1; fi
 
 # GitHub's no-reply address, so your real email isn't in the public history.
