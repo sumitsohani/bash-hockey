@@ -169,17 +169,17 @@ const PURPLE = 0x4a2a9c, WHITE = 0xeae6da, TEAL = 0x0b7f82, BLACK = 0x1f1f23, YE
 
 // Paint jobs copied from the photo. Order = rod order: left wing, defenseman, right wing, goalie.
 export const LOOKS = [
-  [ // Crows: white and purple, left goal
-    { style: 'beanie', hair: 0x5c2536, trim: 0x47192a, brow: 0x2a1512, skin: PALE, shades: 0xc9a93a, vest: WHITE, crest: PURPLE, sleeve: WHITE, arm: PALE, glove: 0x24362f, pants: PURPLE, knee: MAG, sock: 0x26352f, shoe: BLACK, stick: YEL, blade: BLACK, tip: YEL },
-    { style: 'cap', hair: PURPLE, trim: 0x7b1c33, brow: 0x3a2416, skin: SKIN, vest: WHITE, crest: PURPLE, sleeve: WHITE, arm: PURPLE, elbow: PURPLE, glove: 0x1a86d8, pants: BLACK, stripe: WHITE, knee: BLACK, sock: BLACK, shoe: BLACK, stick: 0x7d8286, stickLow: 0x7d8286, blade: MAG },
-    { style: 'flat', hair: 0x17120f, skin: DARK, vest: WHITE, crest: PURPLE, sleeve: PURPLE, arm: DARK, glove: 0xf2efe4, pants: BLACK, knee: PURPLE, sock: 0x6b2a74, sock2: BLACK, shoe: 0x7e2f7d, stick: YEL, blade: BLACK, tip: YEL },
-    { helmet: 0x2a86c8, helmet2: 0xe25a5a, cage: 0xe6e2d6, vest: WHITE, crest: PURPLE, shoulder: PURPLE, sleeve: PURPLE, pants: WHITE, pad: PADS, padLine: 0x8c4a10, stick: 0xe9b21c },
-  ],
-  [ // Yard Dogs: teal and black, right goal
+  [ // Crows: teal and black, left goal
     { style: 'flat', hair: 0x17130f, skin: SKIN, vest: TEAL, crest: BLACK, sleeve: BLACK, arm: BLACK, elbow: ORANGE, glove: 0x202024, pants: 0x3a1c22, knee: ORANGE, sock: BLACK, shoe: BLACK, stick: 0x2a2a2e, blade: 0x18181b },
     { style: 'cap', hair: 0x1a1817, trim: 0x5a2a1c, brow: 0x3a1f12, skin: SKIN, vest: TEAL, crest: BLACK, sleeve: WHITE, arm: SKIN, glove: 0x12a08f, pants: 0x0f5f66, knee: TEAL, sock: TEAL, shoe: 0x12a08f, stick: 0xd6e23a, blade: 0x2b2d30 },
     { style: 'flat', hair: 0xf0cf4e, brow: 0x9a6f1e, skin: PALE, vest: TEAL, crest: BLACK, sleeve: 0xd8352a, arm: 0xd8352a, glove: 0x23282a, pants: WHITE, knee: BLACK, sock: 0x2a3432, shoe: BLACK, stick: YEL, blade: BLACK, tip: YEL },
     { helmet: 0xf2c324, helmet2: 0xd92f22, cage: 0xb9bcc0, vest: BLACK, crest: TEAL, shoulder: 0x12a0a0, sleeve: BLACK, pants: BLACK, pad: 0x26262b, padLine: 0x45454d, stick: 0x222226 },
+  ],
+  [ // Yard Dogs: white and purple, right goal
+    { style: 'beanie', hair: 0x5c2536, trim: 0x47192a, brow: 0x2a1512, skin: PALE, shades: 0xc9a93a, vest: WHITE, crest: PURPLE, sleeve: WHITE, arm: PALE, glove: 0x24362f, pants: PURPLE, knee: MAG, sock: 0x26352f, shoe: BLACK, stick: YEL, blade: BLACK, tip: YEL },
+    { style: 'cap', hair: PURPLE, trim: 0x7b1c33, brow: 0x3a2416, skin: SKIN, vest: WHITE, crest: PURPLE, sleeve: WHITE, arm: PURPLE, elbow: PURPLE, glove: 0x1a86d8, pants: BLACK, stripe: WHITE, knee: BLACK, sock: BLACK, shoe: BLACK, stick: 0x7d8286, stickLow: 0x7d8286, blade: MAG },
+    { style: 'flat', hair: 0x17120f, skin: DARK, vest: WHITE, crest: PURPLE, sleeve: PURPLE, arm: DARK, glove: 0xf2efe4, pants: BLACK, knee: PURPLE, sock: 0x6b2a74, sock2: BLACK, shoe: 0x7e2f7d, stick: YEL, blade: BLACK, tip: YEL },
+    { helmet: 0x2a86c8, helmet2: 0xe25a5a, cage: 0xe6e2d6, vest: WHITE, crest: PURPLE, shoulder: PURPLE, sleeve: PURPLE, pants: WHITE, pad: PADS, padLine: 0x8c4a10, stick: 0xe9b21c },
   ],
 ];
 

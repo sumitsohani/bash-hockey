@@ -25,7 +25,9 @@ let mode = 'menu';            // 'menu' (CPUs play in the background) or 'play'
 let session, demo = null;     // the match on the table; demo = CPU standing in for you on the menu
 let room = null, online = false, lost = false; // lost = opponent dropped, match on hold
 let now0 = '';                // which menu page is up
-let camera = store.get('camera', 'end'), mins = store.get('mins', 2), skill = store.get('skill', 0.6), muted = store.get('muted', false), volume = store.get('vol', 0.8);
+// A phone held sideways starts in the side view, which fills the screen; each way up remembers its own choice.
+const sideways = () => isTouch && innerWidth > innerHeight, cameraKey = () => (sideways() ? 'cameraWide' : 'camera'), camera = () => store.get(cameraKey(), sideways() ? 'side' : 'end');
+let mins = store.get('mins', 2), skill = store.get('skill', 0.6), muted = store.get('muted', false), volume = store.get('vol', 0.8);
 
 // ---- pages -------------------------------------------------------------------------------------
 function page(name) { // '' = none, just the table
@@ -60,7 +62,7 @@ function begin(o) {
   mode = 'play'; demo = null; online = !!o.send; lost = false;
   session = new Session({ ...o, onEvent });
   input.reset(); input.adopt(session.st, o.side); input.phase = session.st[S.PHASE];
-  view.side = o.side; view.mode = camera; view.snap = true;
+  view.side = o.side; view.mode = camera(); view.snap = true;
   document.body.dataset.side = o.side; sound.setAmbience(true); $('#net').hidden = !online; $('#net').textContent = '';
   showRods(1); if (session.st[S.PHASE] === PHASE.OVER) overPage(); else page('');
 }
@@ -198,7 +200,7 @@ function tick(now, draw) {
 // ---- buttons -----------------------------------------------------------------------------------
 const act = {
   timeout: () => input.press(BTN.TIMEOUT),
-  view: () => { camera = view.mode = view.mode === 'end' ? 'side' : 'end'; store.set('camera', camera); },
+  view: () => { view.mode = view.mode === 'end' ? 'side' : 'end'; store.set(cameraKey(), view.mode); },
   sound: () => { muted = !muted; store.set('muted', muted); applySound(); },
   help: () => page(now0 === 'help' ? (mode === 'play' ? '' : 'home') : 'help'),
   quit,
@@ -234,14 +236,14 @@ $('#vol').value = volume; $('#vol').oninput = e => { volume = +e.target.value; m
 for (const k of ['auto', 'autog']) { $('#' + k).checked = input.opt[k]; $('#' + k).onchange = e => { input.opt[k] = e.target.checked; store.set(k, e.target.checked); }; }
 const K = k => `<kbd>${k}</kbd>`;
 $('#helpbody').innerHTML = '<dl>' + (isTouch ? [
-  ['Right side, drag', 'Up and down pushes and pulls the rod. Sideways twists it.'], ['Right side, tap', 'Wrist snap: whips the stick around for a shot.'], ['Left side', 'Drag to slide your goalie, tap to kick the ball away.'],
+  ['Right side, drag', 'Along the rod pushes and pulls it. Across the rod twists it.'], ['Right side, tap', 'Wrist snap: whips the stick around for a shot.'], ['Left side', 'Drag to slide your goalie, tap to kick the ball away.'],
 ] : [
   ['Mouse', 'Push and pull to slide the rod. Move sideways to twist it.'], ['Click', 'Wrist snap toward their goal. Right-click snaps the other way.'],
   [K('A') + ' ' + K('D'), `Slide your goalie. ${K('W')} kicks the ball away. In the side view it’s ${K('W')} ${K('S')} and ${K('D')}.`], [`${K('Q')} ${K('E')} or swipe`, 'Reach for the next rod, left or right. Swipe with two fingers on a trackpad, or use the mouse wheel.'], [`${K('1')} ${K('2')} ${K('3')}`, 'Grab a rod by its number on the wall.'],
   [K('B'), 'Bang the table when the ball dies.'], [`${K('T')} ${K('C')} ${K('M')}`, 'Time out, camera, sound.'], ['No mouse?', `Arrow keys work the rod, ${K('space')} snaps.`],
 ]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>';
 
-let refit; const fit = () => { view.resize(); clearTimeout(refit); refit = setTimeout(() => view.resize(), 250); };
+let refit; const fit = () => { view.resize(); if (mode === 'play') view.mode = camera(); clearTimeout(refit); refit = setTimeout(() => view.resize(), 250); };
 addEventListener('resize', fit); view.resize(); applySound();
 addEventListener('pagehide', () => room?.send({ t: 'bye' }));
 const invited = () => { const c = cleanCode(location.hash.slice(1)); if (c.length === 4 && c !== room?.code) enterRoom(c); };

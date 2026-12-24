@@ -294,7 +294,7 @@ export function buildTable() {
     g.restore();
   };
   sticker(12.5, 3.7, tag('#a8202c', 'CROWS', '#7fd0ff', '#1f58d8'), -24, 3.1, -wz + 0.05);
-  sticker(13.5, 3.7, tag('#3b1f58', 'YARD DOGS', '#54f0d4', '#0b8f8a'), 24.5, 3.1, -wz + 0.05);
+  sticker(13.5, 3.7, tag('#3b1f58', 'YARD DOGS', '#d9c4ff', '#7a45f0'), 24.5, 3.1, -wz + 0.05);
   sticker(9.5, 3.7, tag('#7e1a1a', 'BACK OFF!', '#ffb02e', '#f0521f'), wx - 0.05, 3.1, 17.4, -Math.PI / 2);
   sticker(9.5, 3.7, tag('#13434d', 'NO MERCY', '#ff7cc0', '#d6237e'), -wx + 0.05, 3.1, -17.4, Math.PI / 2);
   sticker(8.5, 3.6, tag('#5a4a12', 'SK8', '#fff36b', '#ff8a1f'), wx - 0.05, 3.1, -16.5, -Math.PI / 2);

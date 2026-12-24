@@ -5,7 +5,7 @@ import { buildFigures } from './figures.js';
 import { buildTable } from './table.js';
 import { isTouch } from './input.js';
 
-export const TEAM_COLOR = [0x8a5cff, 0x14c9c0];
+export const TEAM_COLOR = [0x14c9c0, 0x8a5cff];
 const HANDLE_Z = [-20, 0, 15.5]; // where each rod comes out of the end wall
 
 export class View {
@@ -78,7 +78,7 @@ export class View {
 
   resize() {
     const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio, w < 900 ? 1.75 : 2)); this.r.setSize(w, h, false);
-    this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.snap = true;
+    this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.snap = true; this.short = h < 480 && w > h * 1.6; // a phone held sideways
   }
 
   cameraGoal() { // -> [position, look-at, vertical field of view]
@@ -88,6 +88,7 @@ export class View {
       const w = Math.sin(this.t * 0.16) * 0.42 + 0.06, tall = a < 1, d = tall ? 190 : 122, off = tall ? 0 : -13; // slide right, clear of the menu
       p.set(Math.sin(w) * d + Math.cos(w) * off, tall ? 105 : 66, Math.cos(w) * d - Math.sin(w) * off); at.set(Math.cos(w) * off, tall ? 14 : 5, -Math.sin(w) * off); return [p, at, 36];
     }
+    if (this.mode === 'side' && this.short) { p.set(0, 66, 88); at.set(0, 0, 0.5); return [p, at, fit(25.5, 23.5)]; } // just the street; the building runs off the top
     if (this.mode === 'side') { p.set(0, 82, 88); at.set(0, 2, -1.5); return [p, at, fit(34, a < 1 ? 22 : 27.5)]; }
     // Behind your own goal, looking down the alley: far net at the top, your handles at the bottom.
     p.set(-95 * s, 98, 0); at.set(-13.2 * s, 0, 0); return [p, at, fit(36.2, 14.4)];

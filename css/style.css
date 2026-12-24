@@ -15,8 +15,8 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 :focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
 
 /* ---- menu ---- */
-#menu { position: fixed; inset: 0 auto 0 0; width: min(27rem, 100%); padding: max(1.4rem, env(safe-area-inset-top)) 2rem 1.2rem max(2rem, env(safe-area-inset-left)); display: none; flex-direction: column; gap: 1.1rem; justify-content: center; overflow-y: auto; background: linear-gradient(90deg, rgba(14, 14, 24, .94) 55%, rgba(14, 14, 24, 0)); }
-.menu #menu { display: flex; }
+#menu { position: fixed; inset: 0 auto 0 0; width: min(27rem, 100%); padding: max(1.4rem, env(safe-area-inset-top)) 2rem 1.2rem max(2rem, env(safe-area-inset-left)); display: none; flex-direction: column; gap: 1.1rem; overflow-y: auto; background: linear-gradient(90deg, rgba(14, 14, 24, .94) 55%, rgba(14, 14, 24, 0)); }
+.menu #menu { display: flex; } #menu > h1, #menu::after { margin-top: auto; } #menu::after { content: ''; } /* centred when it fits, scrolls from the very top when it doesn't */
 #menu[data-at=help], #menu[data-at=over] { width: min(31rem, 100%); padding-right: 5rem; background: linear-gradient(90deg, rgba(14, 14, 24, .95) 84%, rgba(14, 14, 24, 0)); } /* these sit over a table in play */
 h1 { font: 400 clamp(5rem, 13vw, 7.6rem)/.84 var(--shout); transform: rotate(-4deg) skewX(-8deg); transform-origin: left; margin: 0 0 1.2rem .2rem; white-space: nowrap; }
 h1 span { -webkit-text-stroke: .11em #0b0b10; paint-order: stroke fill; text-shadow: .05em .06em 0 #0b0b10; margin-right: .035em; }
@@ -58,14 +58,14 @@ kbd { font: 700 .8em/1 system-ui, sans-serif; display: inline-block; min-width: 
 #lcd { height: clamp(2.7rem, 7.4vh, 4.1rem); width: auto; border-radius: .25rem; box-shadow: 0 0 0 .14rem #58090d; display: block; }
 [data-side='1'] #board { right: auto; left: max(.9rem, env(safe-area-inset-left)); }
 .team { display: flex; align-items: center; gap: .45rem; padding: 0 .55rem; font: 1rem/1 var(--tag); color: var(--yellow); justify-content: center; }
-.team i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--purple); box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); } .dogs i { background: var(--teal); }
+.team i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); } .dogs i { background: var(--purple); }
 .team b { font-weight: 400; white-space: nowrap; } .dogs { flex-direction: row-reverse; }
 [data-side='0'] .crows b::after, [data-side='1'] .dogs b::after { content: 'You'; display: block; font: 700 .62rem/1 system-ui; color: #ffd9d9; margin-top: .22rem; text-align: center; }
 
 #call { position: fixed; inset: 27% 0 auto; text-align: center; pointer-events: none; opacity: 0; transform: scale(.8) rotate(-3deg); transition: opacity .18s, transform .18s; }
 #call.on { opacity: 1; transform: rotate(-3deg); }
 #call b { display: block; font: 400 clamp(3rem, 9vw, 6.6rem)/1 var(--shout); color: var(--yellow); -webkit-text-stroke: .1em #0b0b10; paint-order: stroke fill; }
-#call.crows b { color: #b79bff; } #call.dogs b { color: #38e2d8; }
+#call.crows b { color: #38e2d8; } #call.dogs b { color: #b79bff; }
 #call span { display: inline-block; font: clamp(1rem, 2.3vw, 1.5rem)/1.2 var(--tag); background: #0b0b10; color: var(--chalk); padding: .4em .9em; margin-top: .3rem; border-radius: .3rem; }
 .menu #call { inset: auto 0 12%; } .menu #call b { font-size: 2.8rem; }
 
@@ -87,4 +87,10 @@ kbd { font: 700 .8em/1 system-ui, sans-serif; display: inline-block; min-width: 
   #lcd { height: 2.2rem; } #rods kbd { display: none; } #tools button, #rods button { padding: .4rem .55rem; font-size: .8rem; } #net, [data-side='1'] #net { top: auto; bottom: 3.8rem; }
 }
 @media (max-width: 760px) and (orientation: portrait) { #board, [data-side='1'] #board { left: 50%; right: auto; transform: translateX(-50%); } #rods { bottom: 3.7rem; } #net, [data-side='1'] #net { bottom: 6.7rem; left: auto; right: .6rem; } #grab { bottom: 9rem; } #tools, #rods { left: .6rem; right: .6rem; } #tools button, #rods button { flex: 1; } }
+@media (max-height: 480px) and (min-aspect-ratio: 8/5) { /* a phone held sideways: buttons along the top and on the front wall, out of the way of both thumbs */
+  #tools { top: max(.5rem, env(safe-area-inset-top)); bottom: auto; right: auto; left: max(.6rem, env(safe-area-inset-left)); gap: .25rem; } [data-side='1'] #tools { left: auto; right: max(.6rem, env(safe-area-inset-right)); }
+  #board { top: max(.4rem, env(safe-area-inset-top)); padding: .25rem; } #lcd { height: 1.7rem; } .team { font-size: .75rem; } [data-side='0'] .crows b::after, [data-side='1'] .dogs b::after { font-size: .55rem; margin-top: .12rem; }
+  #rods { left: 50%; transform: translateX(-50%); bottom: max(.35rem, env(safe-area-inset-bottom)); gap: .25rem; } #tools button, #rods button { min-height: 2rem; padding: .25rem .5rem; font-size: .74rem; white-space: nowrap; }
+  #net, [data-side='1'] #net { bottom: .5rem; } #menu > h1, #menu[data-at] > h1 { font-size: 2.7rem; margin-bottom: 0; }
+}
 @media (prefers-reduced-motion: reduce) { #call, #rods .hot { transition: none; animation: none; } }
